@@ -1,9 +1,9 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>词叶</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ec;color:#193f38;font:16px system-ui,sans-serif}header,main,footer{max-width:620px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ccd3c7}b{font-size:22px}small{letter-spacing:2px;font-size:11px}h1{font:48px Georgia,serif;letter-spacing:-2px;margin:22px 0 4px}p{color:#53665d;line-height:1.65}form{display:flex;background:white;border:1px solid #899b8d;border-radius:12px;padding:5px;margin:24px 0 14px}input{width:0;flex:1;border:0;padding:12px;font-size:16px;background:transparent}button{cursor:pointer;border:0;border-radius:8px;padding:10px;color:inherit;background:#e5e9db}form button{background:#224d42;color:white;padding:0 18px}.chips{display:flex;gap:8px;flex-wrap:wrap}article{margin-top:12px;padding:18px;background:#fffefa;border:1px solid #d4d6c9;border-radius:12px}article strong{font: bold 24px serif}article span{color:#587568;margin-left:10px}article p{margin:8px 0 0}h2{font-size:18px;margin-top:32px}footer{font-size:12px;color:#64776a}a{color:inherit}
-details{border-top:1px solid #d4d6c9;margin-top:12px;padding-top:10px}summary{cursor:pointer}details button{margin:8px 6px 0 0}details p{white-space:pre-line}</style><header><b>◒ 词叶</b><small>WORDLEAF</small></header><main><h1>Dictionary</h1><p>离线中英词典</p>
-<form><input id="q" placeholder="输入英文或中文" aria-label="查询词语" maxlength="100" enterkeyhint="search"><button>查词</button></form><div class="chips"><button>apple</button><button>山川</button><button>旅途</button></div><section aria-live="polite"><h2 id="heading">今日词条</h2><div id="results"><article><strong>山川</strong><span>shān chuān</span><p>mountains and rivers</p></article></div></section></main><footer>词库源自 CC-CEDICT，已转换为离线格式。<a href="license.txt">署名及许可</a> · <a href="pronunciation-license.txt">CMU 发音词典许可</a></footer>
-<script src="phones.js"></script><script src="practice.js"></script><script src="words.js"></script><script>
+details{border-top:1px solid #d4d6c9;margin-top:12px;padding-top:10px}summary{cursor:pointer}details button{margin:8px 6px 0 0}details p{white-space:pre-line}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px}dt{color:#587568}dd{margin:0}h3{font-size:16px}</style><header><b>◒ 词叶</b><small>WORDLEAF</small></header><main><h1>Dictionary</h1><p>离线中英词典</p>
+<form><input id="q" placeholder="输入英文或中文" aria-label="查询词语" maxlength="100" enterkeyhint="search"><button>查词</button></form><div class="chips"><button>apple</button><button>山川</button><button>旅途</button></div><section aria-live="polite"><h2 id="heading">今日词条</h2><div id="results"><article><strong>山川</strong><span>shān chuān</span><p>mountains and rivers</p></article></div></section></main><footer>词库源自 CC-CEDICT，已转换为离线格式。<a href="license.txt">署名及许可</a> · <a href="pronunciation-license.txt">CMU 发音词典许可</a> · <a href="morphology-license.txt">ECDICT 词形词库许可</a></footer>
+<script src="morphology.js"></script><script src="grammar.js"></script><script src="phones.js"></script><script src="practice.js"></script><script src="words.js"></script><script>
 const q=document.querySelector('#q'), results=document.querySelector('#results'), heading=document.querySelector('#heading');
 function search(){
  const term=q.value.trim().toLowerCase();results.textContent='';
@@ -23,14 +23,17 @@ function search(){
   if(score<9)hits.push({row,score});
  }
  hits.sort((a,b)=>a.score-b.score||a.row[2].length-b.row[2].length);
- heading.textContent=hits.length?'查询结果 · '+term:'未找到「'+term+'」，请尝试其他拼写或词形';
+ const grammar=chinese?null:grammarCard(term);
+ if(grammar)results.appendChild(grammar);
+ heading.textContent=(grammar||hits.length)?'查询结果 · '+term:'未找到「'+term+'」，请尝试其他拼写或词形';
  for(const {row} of hits.slice(0,30)){
   const card=document.createElement('article');
   for(const [tag,value] of [['strong',row[0].split('|').pop()],['span',row[1]],['p',row[2]]]){
    const el=document.createElement(tag);el.textContent=value;card.appendChild(el);
   }
   const english=chinese?row[2].split(/;| CL:/)[0].replace(/\([^()]*\)/g,'').trim():term;
-  addPractice(card,row[0].split('|').pop(),row[1],english);
+  addPractice(card,row[0].split('|').pop(),row[1],grammar?'':english);
+  if(chinese){const info=grammarCard(english.toLowerCase().replace(/^to /,''));if(info){const wrap=document.createElement('details');const title=document.createElement('summary');title.textContent='英文词性与变形';wrap.appendChild(title);wrap.appendChild(info);card.appendChild(wrap)}}
   results.appendChild(card);
  }
 }

@@ -59,6 +59,8 @@
  const v6,0x3f333333
  :rate
  invoke-virtual {v4,v6},Landroid/speech/tts/TextToSpeech;->setSpeechRate(F)I
+ move-result v5
+ if-ltz v5,:failed
  const/4 v5,0
  const/4 v6,0
  const-string v7,"wordleaf"

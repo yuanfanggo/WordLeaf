@@ -43,7 +43,7 @@ function practice(card,text,lang,pinyin){
  const guide=lang==='zh-CN'?chineseGuide(pinyin):englishGuide(text);
  const note=document.createElement('p');note.textContent=guide;panel.appendChild(note);
  const status=document.createElement('p');status.setAttribute('role','status');
- for(const [action,label] of [['speak','听发音'],['slow','慢速'],['listen','跟读纠正']]){
+ for(const [action,label] of [['speak','听发音'],['slow','慢速 ×0.7'],['listen','跟读纠正']]){
   const button=document.createElement('button');button.textContent=label;
   button.onclick=()=>{
    if(action==='listen')pendingPractice={text,status,guide};
@@ -51,7 +51,7 @@ function practice(card,text,lang,pinyin){
    if(result!=='ok'){
     pendingPractice=null;
     status.textContent=action==='listen'?'无法启动系统语音识别，请检查手机的语音输入服务。':'语音引擎未就绪，请稍后重试或在系统设置中安装对应语言的语音包。';
-   }else status.textContent=action==='listen'?'请在系统语音界面跟读，识别服务可能使用网络。':'正在示范「'+text+'」。';
+   }else status.textContent=action==='listen'?'请在系统语音界面跟读，识别服务可能使用网络。':(action==='slow'?'正在慢速示范':'正在示范')+'「'+text+'」。';
   };
   panel.appendChild(button);
  }
