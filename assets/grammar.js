@@ -1,4 +1,23 @@
-const partNames={n:'名词',pl:'复数名词',v:'动词',vt:'及物动词',vi:'不及物动词',a:'形容词',adj:'形容词',adv:'副词',ad:'副词',prep:'介词',pron:'代词',num:'数词',conj:'连词',int:'感叹词',interj:'感叹词',art:'冠词',det:'限定词',aux:'助动词'};
+const partNames={
+ n: '名词（noun）',
+ pl: '复数名词（plural noun）',
+ v: '动词（verb）',
+ vt: '及物动词（transitive verb）',
+ vi: '不及物动词（intransitive verb）',
+ a: '形容词（adjective）',
+ adj: '形容词（adjective）',
+ adv: '副词（adverb）',
+ ad: '副词（adverb）',
+ prep: '介词（preposition）',
+ pron: '代词（pronoun）',
+ num: '数词（numeral）',
+ conj: '连词（conjunction）',
+ int: '感叹词（interjection）',
+ interj: '感叹词（interjection）',
+ art: '冠词（article）',
+ det: '限定词（determiner）',
+ aux: '助动词（auxiliary verb）',
+};
 const inflections=[['s','名词复数'],['3','第三人称单数'],['i','现在分词'],['p','过去式'],['d','过去分词'],['r','比较级'],['t','最高级']];
 function grammarCard(term){
  const lookup=word=>Object.prototype.hasOwnProperty.call(morphology,word)?morphology[word]:null;
