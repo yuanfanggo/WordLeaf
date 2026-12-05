@@ -4,3 +4,9 @@
 [下载安装包](https://github.com/yuanfanggo/WordLeaf/releases/latest)
 
 仓库仅维护源码及相关项目文件。APK、固件等构建产物统一上传至对应版本的 GitHub Release 附件。
+
+### 自动发布
+
+更新 AndroidManifest.xml 中的 versionName 和 versionCode，提交源码并推送与 versionName 一致的标签（例如 v1.2）。GitHub Actions 会构建 APK，验证应用签名，并将 WordLeaf.apk 附加到对应的 Release。主分支手动运行此工作流可用临时签名验证构建。
+
+首次配置需在仓库的 Actions Secrets 中设置 ANDROID_KEYSTORE_BASE64（原版 PKCS#12 签名库的 Base64）和 ANDROID_KEYSTORE_PASSWORD（签名库密码）。工作流校验签名证书指纹，保证用户可覆盖安装升级。

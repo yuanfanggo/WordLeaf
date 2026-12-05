@@ -1,47 +1,67 @@
-name: Publish signed APK
+name: Build and release Android APK
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      version:
-        description: Existing release tag
-        required: true
-      package_layout:
-        description: Compressed JSON containing signed ZIP metadata and source asset references
-        required: true
-      sha256:
-        description: SHA-256 of the locally signed APK
-        required: true
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    container: debian:trixie
+    permissions:
+      contents: write
     steps:
+      - name: Install Android build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git ca-certificates gh aapt android-framework-res libsmali-java apksigner default-jre-headless zip python3
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Assemble and verify signed package
+      - name: Build and verify APK
+        shell: bash
         env:
-          LAYOUT: ${{ inputs.package_layout }}
-          SHA256: ${{ inputs.sha256 }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          python3 - <<'PY'
-          import base64, hashlib, json, os, zlib
-          from pathlib import Path
-          parts = json.loads(zlib.decompress(base64.b64decode(os.environ["LAYOUT"])))
-          with open("WordLeaf.apk", "wb") as apk:
-              for part in parts:
-                  if isinstance(part, str):
-                      apk.write(base64.b64decode(part))
-                  else:
-                      path = Path(part["asset"]).resolve()
-                      path.relative_to(Path("assets").resolve())
-                      apk.write(zlib.compress(path.read_bytes(), 9)[2:-4])
-          if hashlib.sha256(Path("WordLeaf.apk").read_bytes()).hexdigest() != os.environ["SHA256"]:
-              raise SystemExit("Package digest mismatch")
-          PY
-      - name: Attach verified APK
+          set -euo pipefail
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          export SIGNING_STORE="$keys/sign.p12" SIGNING_PASS_FILE="$keys/pass"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$(python3 -c 'import xml.etree.ElementTree as et; print(et.parse("AndroidManifest.xml").getroot().get("{http://schemas.android.com/apk/res/android}versionName"))')
+            [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Tag must match manifest versionName"; exit 1; }
+            : "${KEYSTORE_B64:?Configure ANDROID_KEYSTORE_BASE64 in Actions Secrets}"
+            : "${KEYSTORE_PASSWORD:?Configure ANDROID_KEYSTORE_PASSWORD in Actions Secrets}"
+            printf %s "$KEYSTORE_B64" | base64 -d > "$SIGNING_STORE"
+            printf %s "$KEYSTORE_PASSWORD" > "$SIGNING_PASS_FILE"
+            export EXPECTED_SIGNER=b92ce5e9116b529ec2a2525ace3048242e90eb235f655205bde2f3b13aabcd42
+          else
+            head -c 32 /dev/urandom | base64 > "$SIGNING_PASS_FILE"
+            keytool -genkeypair -alias wordleaf -keyalg RSA -keystore "$SIGNING_STORE" -storepass:file "$SIGNING_PASS_FILE" -dname CN=BuildTest -validity 1
+          fi
+          unset KEYSTORE_B64 KEYSTORE_PASSWORD
+          scripts/build-apk.sh
+      - name: Publish signed APK as release asset
+        if: github.ref_type == 'tag'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.version }}
-        run: gh release upload "$TAG" WordLeaf.apk
+        run: |
+          set -euo pipefail
+          tag=$GITHUB_REF_NAME
+          repo=$GITHUB_REPOSITORY
+          if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+            gh release create "$tag" -R "$repo" --verify-tag --draft --title "词叶 ${tag#v}" --generate-notes
+          fi
+          if ! gh release view "$tag" -R "$repo" --json assets --jq '.assets[] | select(.name=="WordLeaf.apk" and .state=="uploaded") | .name' | grep -Fxq WordLeaf.apk; then
+            gh release upload "$tag" WordLeaf.apk -R "$repo"
+            digest=$(sha256sum WordLeaf.apk | cut -d' ' -f1)
+            gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\") | .assets[] | select(.name==\"WordLeaf.apk\") | .digest" | grep -Fx "sha256:$digest"
+          fi
+          gh release edit "$tag" -R "$repo" --draft=false
