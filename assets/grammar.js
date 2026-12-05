@@ -18,7 +18,7 @@ const partNames={
  det: '限定词（determiner）',
  aux: '助动词（auxiliary verb）',
 };
-const inflections=[['s','名词复数'],['3','第三人称单数'],['i','现在分词'],['p','过去式'],['d','过去分词'],['r','比较级'],['t','最高级']];
+const inflections=[['s','名词复数（plural）'],['3','第三人称单数（third-person singular）'],['i','现在分词（present participle）'],['p','过去式（past tense）'],['d','过去分词（past participle）'],['r','比较级（comparative）'],['t','最高级（superlative）']];
 function grammarCard(term){
  const lookup=word=>Object.prototype.hasOwnProperty.call(morphology,word)?morphology[word]:null;
  const entry=lookup(term);
@@ -30,7 +30,7 @@ function grammarCard(term){
  line('strong',term);
  if(lemma!==term){
   const kind=inflections.filter(([key])=>(entry[1]['1']||'').includes(key)).map(pair=>pair[1]).join('、');
-  line('p','原形 '+lemma+(kind?' · '+kind:''));
+  line('p','原形（base form） '+lemma+(kind?' · '+kind:''));
  }
  for(const [key,meaning] of Object.entries(base[0]))line('p',partNames[key]+' · '+meaning);
  if(!Object.keys(base[0]).length)line('p','词库暂未标注词性');
