@@ -1,0 +1,47 @@
+name: Publish signed APK
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release tag
+        required: true
+      package_layout:
+        description: Compressed JSON containing signed ZIP metadata and source asset references
+        required: true
+      sha256:
+        description: SHA-256 of the locally signed APK
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble and verify signed package
+        env:
+          LAYOUT: ${{ inputs.package_layout }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, zlib
+          from pathlib import Path
+          parts = json.loads(zlib.decompress(base64.b64decode(os.environ["LAYOUT"])))
+          with open("WordLeaf.apk", "wb") as apk:
+              for part in parts:
+                  if isinstance(part, str):
+                      apk.write(base64.b64decode(part))
+                  else:
+                      path = Path(part["asset"]).resolve()
+                      path.relative_to(Path("assets").resolve())
+                      apk.write(zlib.compress(path.read_bytes(), 9)[2:-4])
+          if hashlib.sha256(Path("WordLeaf.apk").read_bytes()).hexdigest() != os.environ["SHA256"]:
+              raise SystemExit("Package digest mismatch")
+          PY
+      - name: Attach verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version }}
+        run: gh release upload "$TAG" WordLeaf.apk
