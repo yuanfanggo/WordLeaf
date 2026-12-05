@@ -1,0 +1,18 @@
+name: Upload verified v1.0 APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b63ff7df4dc073718f23491e4bd7b7ce5d31810
+          persist-credentials: false
+      - name: Upload signed package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'b1fd903f6cf8474e78dd4533658cff804532880b457956e34973a644efe9ed62  downloads/WordLeaf.apk' | sha256sum --check
+          gh release upload v1.0 downloads/WordLeaf.apk
