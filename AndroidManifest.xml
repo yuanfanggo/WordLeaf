@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.wordleaf.dictionary" android:versionCode="6" android:versionName="1.2.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.wordleaf.dictionary" android:versionCode="7" android:versionName="1.2.4">
 <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="32"/>
 <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent></queries>
 <application android:label="词叶" android:icon="@drawable/leaf" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">

@@ -19,6 +19,16 @@ const partNames={
  aux: '助动词（auxiliary verb）',
 };
 const inflections=[['s','名词复数（plural）'],['3','第三人称单数（third-person singular）'],['i','现在分词（present participle）'],['p','过去式（past tense）'],['d','过去分词（past participle）'],['r','比较级（comparative）'],['t','最高级（superlative）']];
+function lookupButton(term){
+ const button=document.createElement('button');
+ button.type='button';button.className='lookup-word';button.textContent=term;
+ button.setAttribute('aria-label','查词 '+term);
+ return button;
+}
+function appendLookupWords(el,text){
+ const parts=text.split(/([A-Za-z]+(?:[-'’][A-Za-z]+)*|[\u3400-\u9fff]+)/g);
+ parts.forEach((part,index)=>{if(part)el.appendChild(index%2?lookupButton(part):document.createTextNode(part))});
+}
 function grammarCard(term){
  const lookup=word=>Object.prototype.hasOwnProperty.call(morphology,word)?morphology[word]:null;
  const entry=lookup(term);
@@ -26,13 +36,14 @@ function grammarCard(term){
  const lemma=entry[1]['0']||term;
  const base=lookup(lemma)||entry;
  const card=document.createElement('article');
- function line(tag,value){const el=document.createElement(tag);el.textContent=value;card.appendChild(el)}
- line('strong',term);
+ function line(tag,value){const el=document.createElement(tag);el.textContent=value;card.appendChild(el);return el}
+ line('strong','').appendChild(lookupButton(term));
  if(lemma!==term){
   const kind=inflections.filter(([key])=>(entry[1]['1']||'').includes(key)).map(pair=>pair[1]).join('、');
-  line('p','原形（base form） '+lemma+(kind?' · '+kind:''));
+  const origin=line('p','原形（base form） ');origin.appendChild(lookupButton(lemma));
+  if(kind)origin.appendChild(document.createTextNode(' · '+kind));
  }
- for(const [key,meaning] of Object.entries(base[0]))line('p',partNames[key]+' · '+meaning);
+ for(const [key,meaning] of Object.entries(base[0]))appendLookupWords(line('p',partNames[key]+' · '),meaning);
  if(!Object.keys(base[0]).length)line('p','词库暂未标注词性');
  const forms=inflections.filter(([key])=>base[1][key]);
  if(forms.length){
@@ -40,7 +51,7 @@ function grammarCard(term){
   const list=document.createElement('dl');
   for(const [key,label] of forms){
    const dt=document.createElement('dt'),dd=document.createElement('dd');
-   dt.textContent=label;dd.textContent=base[1][key];list.appendChild(dt);list.appendChild(dd);
+   dt.textContent=label;appendLookupWords(dd,base[1][key]);list.appendChild(dt);list.appendChild(dd);
   }
   card.appendChild(list);
  }else line('p','词库未收录其他变形');
