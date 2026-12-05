@@ -1,6 +1,8 @@
 .class public Lapp/wordleaf/dictionary/SpeechControls;
 .super Landroid/webkit/WebChromeClient;
 .field private owner:Lapp/wordleaf/dictionary/Main;
+.field file:Ljava/io/File;
+.field render:Lapp/wordleaf/dictionary/RenderStatus;
 .method public constructor <init>(Lapp/wordleaf/dictionary/Main;)V
  .locals 0
  invoke-direct {p0},Landroid/webkit/WebChromeClient;-><init>()V
@@ -15,6 +17,38 @@
  move-result v0
  if-eqz v0,:deny
  :try_start
+ const-string v1,"audio"
+ invoke-virtual {v1,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v1
+ if-eqz v1,:request
+ iget-object v1,p0,Lapp/wordleaf/dictionary/SpeechControls;->render:Lapp/wordleaf/dictionary/RenderStatus;
+ if-eqz v1,:failed
+ iget v2,v1,Lapp/wordleaf/dictionary/RenderStatus;->state:I
+ if-ltz v2,:failed
+ const-string v0,"pending"
+ if-eqz v2,:send
+ iget-object v2,p0,Lapp/wordleaf/dictionary/SpeechControls;->file:Ljava/io/File;
+ invoke-virtual {v2},Ljava/io/File;->length()J
+ move-result-wide v3
+ long-to-int v3,v3
+ if-lez v3,:failed
+ const v4,0x800000
+ if-gt v3,v4,:failed
+ new-array v3,v3,[B
+ new-instance v4,Ljava/io/FileInputStream;
+ invoke-direct {v4,v2},Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
+ new-instance v5,Ljava/io/DataInputStream;
+ invoke-direct {v5,v4},Ljava/io/DataInputStream;-><init>(Ljava/io/InputStream;)V
+ :read_start
+ invoke-virtual {v5,v3},Ljava/io/DataInputStream;->readFully([B)V
+ :read_end
+ invoke-virtual {v5},Ljava/io/DataInputStream;->close()V
+ invoke-virtual {v2},Ljava/io/File;->delete()Z
+ const/4 v4,2
+ invoke-static {v3,v4},Landroid/util/Base64;->encodeToString([BI)Ljava/lang/String;
+ move-result-object v0
+ goto :send
+ :request
  new-instance v0,Lorg/json/JSONObject;
  invoke-direct {v0,p4},Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
  const-string v1,"lang"
@@ -51,20 +85,26 @@
  invoke-virtual {v4,v1},Landroid/speech/tts/TextToSpeech;->setLanguage(Ljava/util/Locale;)I
  move-result v5
  if-ltz v5,:failed
- const-string v5,"slow"
- invoke-virtual {v5,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
- move-result v5
- const/high16 v6,0x3f800000
- if-eqz v5,:rate
- const v6,0x3f333333
- :rate
- invoke-virtual {v4,v6},Landroid/speech/tts/TextToSpeech;->setSpeechRate(F)I
- move-result v5
- if-ltz v5,:failed
- const/4 v5,0
+ invoke-virtual {v4},Landroid/speech/tts/TextToSpeech;->stop()I
+ iget-object v5,p0,Lapp/wordleaf/dictionary/SpeechControls;->file:Ljava/io/File;
+ if-eqz v5,:new_file
+ invoke-virtual {v5},Ljava/io/File;->delete()Z
+ :new_file
+ invoke-virtual {v3},Landroid/app/Activity;->getCacheDir()Ljava/io/File;
+ move-result-object v3
+ const-string v5,"voice-"
+ const-string v6,".wav"
+ invoke-static {v5,v6,v3},Ljava/io/File;->createTempFile(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)Ljava/io/File;
+ move-result-object v5
+ iput-object v5,p0,Lapp/wordleaf/dictionary/SpeechControls;->file:Ljava/io/File;
+ invoke-virtual {v5},Ljava/io/File;->getName()Ljava/lang/String;
+ move-result-object v7
+ new-instance v6,Lapp/wordleaf/dictionary/RenderStatus;
+ invoke-direct {v6,v7},Lapp/wordleaf/dictionary/RenderStatus;-><init>(Ljava/lang/String;)V
+ iput-object v6,p0,Lapp/wordleaf/dictionary/SpeechControls;->render:Lapp/wordleaf/dictionary/RenderStatus;
+ invoke-virtual {v4,v6},Landroid/speech/tts/TextToSpeech;->setOnUtteranceProgressListener(Landroid/speech/tts/UtteranceProgressListener;)I
  const/4 v6,0
- const-string v7,"wordleaf"
- invoke-virtual {v4,v2,v5,v6,v7},Landroid/speech/tts/TextToSpeech;->speak(Ljava/lang/CharSequence;ILandroid/os/Bundle;Ljava/lang/String;)I
+ invoke-virtual {v4,v2,v6,v5,v7},Landroid/speech/tts/TextToSpeech;->synthesizeToFile(Ljava/lang/CharSequence;Landroid/os/Bundle;Ljava/io/File;Ljava/lang/String;)I
  move-result v5
  if-ltz v5,:failed
  :ok
@@ -72,6 +112,11 @@
  :try_end
  goto :send
  .catch Ljava/lang/Exception; {:try_start .. :try_end} :caught
+ .catchall {:read_start .. :read_end} :close_failed
+ :close_failed
+ move-exception v0
+ invoke-virtual {v5},Ljava/io/DataInputStream;->close()V
+ goto :failed
  :caught
  move-exception v0
  :failed

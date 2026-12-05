@@ -18,6 +18,8 @@
  move-result-object v1
  const/4 v2,1
  invoke-virtual {v1,v2},Landroid/webkit/WebSettings;->setJavaScriptEnabled(Z)V
+ const/4 v2,0
+ invoke-virtual {v1,v2},Landroid/webkit/WebSettings;->setMediaPlaybackRequiresUserGesture(Z)V
  iput-object v0,p0,Lapp/wordleaf/dictionary/Main;->web:Landroid/webkit/WebView;
  new-instance v1,Lapp/wordleaf/dictionary/SpeechControls;
  invoke-direct {v1,p0},Lapp/wordleaf/dictionary/SpeechControls;-><init>(Lapp/wordleaf/dictionary/Main;)V

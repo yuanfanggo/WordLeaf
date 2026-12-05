@@ -35,6 +35,49 @@ window.reportSpeech=function(heard){
  }
  status.textContent='识别为「'+heard+'」，目标是「'+text+'」。先听慢速示范，再跟读。\n'+guide;
 };
+const voicePlayer=new Audio();
+let playbackRequest=0;
+let cachedVoice=null;
+let playbackStatus=null;
+function stopPlayback(){
+ playbackRequest++;
+ voicePlayer.onended=null;
+ voicePlayer.pause();
+ if(playbackStatus)playbackStatus.textContent='';
+ playbackStatus=null;
+}
+window.addEventListener('pagehide',stopPlayback);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback()});
+async function demonstrate(text,lang,slow,status){
+ stopPlayback();
+ const request=playbackRequest;
+ playbackStatus=status;
+ const key=JSON.stringify({text,lang});
+ status.textContent='正在准备发音…';
+ try{
+  if(!cachedVoice || cachedVoice.key!==key){
+   if(window.prompt('render',key)!=='ok')throw Error();
+   const deadline=Date.now()+20000;
+   let data;
+   do{
+    await new Promise(resolve=>setTimeout(resolve,80));
+    if(request!==playbackRequest)return;
+    data=window.prompt('audio','');
+    if(!data || data==='unavailable' || Date.now()>deadline)throw Error();
+   }while(data==='pending');
+   cachedVoice={key,url:'data:audio/wav;base64,'+data};
+   voicePlayer.src=cachedVoice.url;
+  }
+  voicePlayer.currentTime=0;
+  voicePlayer.preservesPitch=true;
+  voicePlayer.playbackRate=slow?0.6:1;
+  voicePlayer.onended=()=>{if(request===playbackRequest)status.textContent='播放完毕。'};
+  await voicePlayer.play();
+  if(request===playbackRequest)status.textContent=(slow?'正在慢速示范（0.6 倍）':'正在示范（正常速度）')+'「'+text+'」。';
+ }catch{
+  if(request===playbackRequest){cachedVoice=null;status.textContent='无法播放，请重试并检查系统语音包。'}
+ }
+}
 function practice(card,text,lang,pinyin){
  const panel=document.createElement('details');
  const title=document.createElement('summary');
@@ -43,15 +86,17 @@ function practice(card,text,lang,pinyin){
  const guide=lang==='zh-CN'?chineseGuide(pinyin):englishGuide(text);
  const note=document.createElement('p');note.textContent=guide;panel.appendChild(note);
  const status=document.createElement('p');status.setAttribute('role','status');
- for(const [action,label] of [['speak','听发音'],['slow','慢速 ×0.7'],['listen','跟读纠正']]){
+ for(const [action,label] of [['speak','听发音'],['slow','慢速 ×0.6'],['listen','跟读纠正']]){
   const button=document.createElement('button');button.textContent=label;
   button.onclick=()=>{
-   if(action==='listen')pendingPractice={text,status,guide};
+   if(action!=='listen'){demonstrate(text,lang,action==='slow',status);return}
+   stopPlayback();
+   pendingPractice={text,status,guide};
    const result=window.prompt(action,JSON.stringify({lang,text}));
    if(result!=='ok'){
     pendingPractice=null;
-    status.textContent=action==='listen'?'无法启动系统语音识别，请检查手机的语音输入服务。':'语音引擎未就绪，请稍后重试或在系统设置中安装对应语言的语音包。';
-   }else status.textContent=action==='listen'?'请在系统语音界面跟读，识别服务可能使用网络。':(action==='slow'?'正在慢速示范':'正在示范')+'「'+text+'」。';
+    status.textContent='无法启动系统语音识别，请检查手机的语音输入服务。';
+   }else status.textContent='请在系统语音界面跟读，识别服务可能使用网络。';
   };
   panel.appendChild(button);
  }
