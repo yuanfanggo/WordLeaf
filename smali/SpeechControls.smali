@@ -49,6 +49,16 @@
  move-result-object v0
  goto :send
  :request
+ const-string v1,"cancelMic"
+ invoke-virtual {v1,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v1
+ if-eqz v1,:parse
+ iget-object v3,p0,Lapp/wordleaf/dictionary/SpeechControls;->owner:Lapp/wordleaf/dictionary/Main;
+ invoke-virtual {v3},Lapp/wordleaf/dictionary/Main;->closeMic()V
+ const/4 v1,0
+ iput-object v1,v3,Lapp/wordleaf/dictionary/Main;->queued:Landroid/content/Intent;
+ goto :ok
+ :parse
  new-instance v0,Lorg/json/JSONObject;
  invoke-direct {v0,p4},Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
  const-string v1,"lang"
@@ -74,8 +84,7 @@
  invoke-virtual {v4,v5,v1},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
  const-string v5,"android.speech.extra.PROMPT"
  invoke-virtual {v4,v5,v2},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
- const/16 v5,82
- invoke-virtual {v3,v4,v5},Landroid/app/Activity;->startActivityForResult(Landroid/content/Intent;I)V
+ invoke-virtual {v3,v4},Lapp/wordleaf/dictionary/Main;->listen(Landroid/content/Intent;)V
  goto :ok
  :speak
  iget-boolean v5,v3,Lapp/wordleaf/dictionary/Main;->ready:Z
