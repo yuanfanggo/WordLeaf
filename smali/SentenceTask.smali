@@ -19,9 +19,19 @@
  const/4 v0,0
  :start
  iget-object v1,p0,Lapp/wordleaf/dictionary/SentenceTask;->request:Lorg/json/JSONObject;
- const-string v2,"url"
- invoke-virtual {v1,v2},Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+ iget-object v2,p0,Lapp/wordleaf/dictionary/SentenceTask;->activity:Lapp/wordleaf/dictionary/Main;
+ invoke-virtual {v2},Landroid/app/Activity;->getAssets()Landroid/content/res/AssetManager;
  move-result-object v2
+ const-string v3,"sentence-endpoint.txt"
+ invoke-virtual {v2,v3},Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;
+ move-result-object v2
+ new-instance v3,Ljava/io/InputStreamReader;
+ invoke-direct {v3,v2},Ljava/io/InputStreamReader;-><init>(Ljava/io/InputStream;)V
+ new-instance v4,Ljava/io/BufferedReader;
+ invoke-direct {v4,v3},Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
+ invoke-virtual {v4},Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
+ move-result-object v2
+ invoke-virtual {v4},Ljava/io/BufferedReader;->close()V
  new-instance v3,Ljava/net/URL;
  invoke-direct {v3,v2},Ljava/net/URL;-><init>(Ljava/lang/String;)V
  invoke-virtual {v3},Ljava/net/URL;->openConnection()Ljava/net/URLConnection;
@@ -40,14 +50,6 @@
  invoke-virtual {v0,v2},Ljava/net/HttpURLConnection;->setRequestMethod(Ljava/lang/String;)V
  const-string v2,"Content-Type"
  const-string v3,"application/json; charset=utf-8"
- invoke-virtual {v0,v2,v3},Ljava/net/URLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
- const-string v2,"token"
- invoke-virtual {v1,v2},Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
- move-result-object v2
- const-string v3,"Bearer "
- invoke-virtual {v3,v2},Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
- move-result-object v3
- const-string v2,"Authorization"
  invoke-virtual {v0,v2,v3},Ljava/net/URLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
  const-string v2,"body"
  invoke-virtual {v1,v2},Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
@@ -85,7 +87,7 @@
  :http_error
  invoke-static {v4},Ljava/lang/String;->valueOf(I)Ljava/lang/String;
  move-result-object v2
- const-string v3,"请检查接口、模型、Token 和账户额度。服务状态码 "
+ const-string v3,"翻译服务暂不可用，请稍后重试。状态码 "
  invoke-virtual {v3,v2},Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
  move-result-object v2
  iput-object v2,p0,Lapp/wordleaf/dictionary/SentenceTask;->error:Ljava/lang/String;
