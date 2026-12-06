@@ -4,6 +4,8 @@
 .field web:Landroid/webkit/WebView;
 .field speech:Landroid/speech/tts/TextToSpeech;
 .field ready:Z
+.field capture:Lapp/wordleaf/dictionary/Capture;
+.field source:Landroid/os/ParcelFileDescriptor;
 .field recognizer:Landroid/speech/SpeechRecognizer;
 .field queued:Landroid/content/Intent;
 .method public constructor <init>()V
@@ -69,6 +71,18 @@
 
 .method public closeMic()V
  .locals 2
+ iget-object v0,p0,Lapp/wordleaf/dictionary/Main;->capture:Lapp/wordleaf/dictionary/Capture;
+ if-eqz v0,:descriptor
+ invoke-virtual {v0},Lapp/wordleaf/dictionary/Capture;->close()V
+ const/4 v1,0
+ iput-object v1,p0,Lapp/wordleaf/dictionary/Main;->capture:Lapp/wordleaf/dictionary/Capture;
+ :descriptor
+ iget-object v0,p0,Lapp/wordleaf/dictionary/Main;->source:Landroid/os/ParcelFileDescriptor;
+ if-eqz v0,:service
+ invoke-virtual {v0},Landroid/os/ParcelFileDescriptor;->close()V
+ const/4 v1,0
+ iput-object v1,p0,Lapp/wordleaf/dictionary/Main;->source:Landroid/os/ParcelFileDescriptor;
+ :service
  iget-object v0,p0,Lapp/wordleaf/dictionary/Main;->recognizer:Landroid/speech/SpeechRecognizer;
  if-eqz v0,:end
  const/4 v1,0
@@ -95,6 +109,22 @@
  return-void
  :start
  :try_start
+ const-string v1,"capture"
+ invoke-virtual {p1,v1},Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+ move-result v2
+ if-eqz v2,:recognize
+ new-instance v0,Lapp/wordleaf/dictionary/Capture;
+ invoke-direct {v0},Lapp/wordleaf/dictionary/Capture;-><init>()V
+ iput-object v0,p0,Lapp/wordleaf/dictionary/Main;->capture:Lapp/wordleaf/dictionary/Capture;
+ const-string v0,"window.captureReady()"
+ invoke-virtual {p0,v0},Lapp/wordleaf/dictionary/Main;->notifyPage(Ljava/lang/String;)V
+ return-void
+ :recognize
+ const-string v1,"android.speech.extra.AUDIO_SOURCE"
+ invoke-virtual {p1,v1},Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;)Landroid/os/Parcelable;
+ move-result-object v2
+ check-cast v2,Landroid/os/ParcelFileDescriptor;
+ iput-object v2,p0,Lapp/wordleaf/dictionary/Main;->source:Landroid/os/ParcelFileDescriptor;
  invoke-static {p0},Landroid/speech/SpeechRecognizer;->createSpeechRecognizer(Landroid/content/Context;)Landroid/speech/SpeechRecognizer;
  move-result-object v0
  iput-object v0,p0,Lapp/wordleaf/dictionary/Main;->recognizer:Landroid/speech/SpeechRecognizer;
@@ -141,5 +171,11 @@
  const-string v0,"window.micError(9)"
  invoke-virtual {p0,v0},Lapp/wordleaf/dictionary/Main;->notifyPage(Ljava/lang/String;)V
  :end
+ return-void
+.end method
+.method protected onStop()V
+ .locals 0
+ invoke-virtual {p0},Lapp/wordleaf/dictionary/Main;->closeMic()V
+ invoke-super {p0},Landroid/app/Activity;->onStop()V
  return-void
 .end method

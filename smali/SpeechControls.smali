@@ -49,6 +49,17 @@
  move-result-object v0
  goto :send
  :request
+ const-string v1,"samples"
+ invoke-virtual {v1,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v1
+ if-eqz v1,:cancel
+ iget-object v3,p0,Lapp/wordleaf/dictionary/SpeechControls;->owner:Lapp/wordleaf/dictionary/Main;
+ iget-object v3,v3,Lapp/wordleaf/dictionary/Main;->capture:Lapp/wordleaf/dictionary/Capture;
+ if-eqz v3,:failed
+ invoke-virtual {v3},Lapp/wordleaf/dictionary/Capture;->read()Ljava/lang/String;
+ move-result-object v0
+ goto :send
+ :cancel
  const-string v1,"cancelMic"
  invoke-virtual {v1,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  move-result v1
@@ -69,10 +80,26 @@
  move-result-object v2
  iget-object v3,p0,Lapp/wordleaf/dictionary/SpeechControls;->owner:Lapp/wordleaf/dictionary/Main;
  iget-object v4,v3,Lapp/wordleaf/dictionary/Main;->speech:Landroid/speech/tts/TextToSpeech;
+ const-string v5,"capture"
+ invoke-virtual {v5,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v6
+ if-eqz v6,:check_transcribe
+ new-instance v0,Landroid/content/Intent;
+ invoke-direct {v0},Landroid/content/Intent;-><init>()V
+ const/4 v6,1
+ invoke-virtual {v0,v5,v6},Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+ invoke-virtual {v3,v0},Lapp/wordleaf/dictionary/Main;->listen(Landroid/content/Intent;)V
+ goto :ok
+ :check_transcribe
+ const-string v5,"transcribe"
+ invoke-virtual {v5,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v5
+ if-nez v5,:listen
  const-string v5,"listen"
  invoke-virtual {v5,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  move-result v5
  if-eqz v5,:speak
+ :listen
  invoke-virtual {v4},Landroid/speech/tts/TextToSpeech;->stop()I
  new-instance v4,Landroid/content/Intent;
  const-string v5,"android.speech.action.RECOGNIZE_SPEECH"
@@ -84,6 +111,40 @@
  invoke-virtual {v4,v5,v1},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
  const-string v5,"android.speech.extra.PROMPT"
  invoke-virtual {v4,v5,v2},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+ const-string v5,"transcribe"
+ invoke-virtual {v5,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v5
+ if-eqz v5,:run_recognition
+ sget v5,Landroid/os/Build$VERSION;->SDK_INT:I
+ const/16 v6,33
+ if-lt v5,v6,:legacy
+ const-string v5,"pcm"
+ invoke-virtual {v0,v5},Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v0
+ const/4 v5,2
+ invoke-static {v0,v5},Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+ move-result-object v0
+ invoke-virtual {v3},Landroid/app/Activity;->getCacheDir()Ljava/io/File;
+ move-result-object v5
+ const-string v6,"practice-"
+ const-string v7,".pcm"
+ invoke-static {v6,v7,v5},Ljava/io/File;->createTempFile(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)Ljava/io/File;
+ move-result-object v5
+ new-instance v6,Ljava/io/FileOutputStream;
+ invoke-direct {v6,v5},Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
+ invoke-virtual {v6,v0},Ljava/io/FileOutputStream;->write([B)V
+ invoke-virtual {v6},Ljava/io/FileOutputStream;->close()V
+ const/high16 v6,0x10000000
+ invoke-static {v5,v6},Landroid/os/ParcelFileDescriptor;->open(Ljava/io/File;I)Landroid/os/ParcelFileDescriptor;
+ move-result-object v6
+ invoke-virtual {v5},Ljava/io/File;->delete()Z
+ const-string v5,"android.speech.extra.AUDIO_SOURCE"
+ invoke-virtual {v4,v5,v6},Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+ goto :run_recognition
+ :legacy
+ const-string v0,"legacy"
+ goto :send
+ :run_recognition
  invoke-virtual {v3,v4},Lapp/wordleaf/dictionary/Main;->listen(Landroid/content/Intent;)V
  goto :ok
  :speak
