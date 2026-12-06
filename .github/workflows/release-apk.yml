@@ -25,7 +25,6 @@ jobs:
       - name: Build and verify APK
         shell: bash
         env:
-          WORDLEAF_API_URL: ${{ vars.WORDLEAF_API_URL }}
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |

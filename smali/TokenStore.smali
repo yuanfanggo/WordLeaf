@@ -1,0 +1,151 @@
+.class final Lapp/wordleaf/dictionary/TokenStore;
+.super Ljava/lang/Object;
+.method private static store()Ljava/security/KeyStore;
+ .locals 2
+ const-string v0,"AndroidKeyStore"
+ invoke-static {v0},Ljava/security/KeyStore;->getInstance(Ljava/lang/String;)Ljava/security/KeyStore;
+ move-result-object v0
+ const/4 v1,0
+ invoke-virtual {v0,v1},Ljava/security/KeyStore;->load(Ljava/security/KeyStore$LoadStoreParameter;)V
+ return-object v0
+.end method
+.method private static prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+ .locals 2
+ const-string v0,"sentence_credentials"
+ const/4 v1,0
+ invoke-virtual {p0,v0,v1},Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+ move-result-object v0
+ return-object v0
+.end method
+.method private static key(Z)Ljava/security/Key;
+ .locals 6
+ invoke-static {},Lapp/wordleaf/dictionary/TokenStore;->store()Ljava/security/KeyStore;
+ move-result-object v0
+ const-string v1,"WordLeaf.Sentence.v1"
+ const/4 v2,0
+ invoke-virtual {v0,v1,v2},Ljava/security/KeyStore;->getKey(Ljava/lang/String;[C)Ljava/security/Key;
+ move-result-object v0
+ if-nez v0,:done
+ if-eqz p0,:done
+ const-string v0,"AES"
+ const-string v2,"AndroidKeyStore"
+ invoke-static {v0,v2},Ljavax/crypto/KeyGenerator;->getInstance(Ljava/lang/String;Ljava/lang/String;)Ljavax/crypto/KeyGenerator;
+ move-result-object v0
+ new-instance v2,Landroid/security/keystore/KeyGenParameterSpec$Builder;
+ const/4 v3,3
+ invoke-direct {v2,v1,v3},Landroid/security/keystore/KeyGenParameterSpec$Builder;-><init>(Ljava/lang/String;I)V
+ const-string v3,"GCM"
+ filled-new-array {v3},[Ljava/lang/String;
+ move-result-object v3
+ invoke-virtual {v2,v3},Landroid/security/keystore/KeyGenParameterSpec$Builder;->setBlockModes([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;
+ const-string v3,"NoPadding"
+ filled-new-array {v3},[Ljava/lang/String;
+ move-result-object v3
+ invoke-virtual {v2,v3},Landroid/security/keystore/KeyGenParameterSpec$Builder;->setEncryptionPaddings([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;
+ const/16 v3,256
+ invoke-virtual {v2,v3},Landroid/security/keystore/KeyGenParameterSpec$Builder;->setKeySize(I)Landroid/security/keystore/KeyGenParameterSpec$Builder;
+ invoke-virtual {v2},Landroid/security/keystore/KeyGenParameterSpec$Builder;->build()Landroid/security/keystore/KeyGenParameterSpec;
+ move-result-object v2
+ invoke-virtual {v0,v2},Ljavax/crypto/KeyGenerator;->init(Ljava/security/spec/AlgorithmParameterSpec;)V
+ invoke-virtual {v0},Ljavax/crypto/KeyGenerator;->generateKey()Ljavax/crypto/SecretKey;
+ move-result-object v0
+ :done
+ return-object v0
+.end method
+.method public static save(Landroid/content/Context;Ljava/lang/String;)V
+ .locals 7
+ const/4 v0,1
+ invoke-static {v0},Lapp/wordleaf/dictionary/TokenStore;->key(Z)Ljava/security/Key;
+ move-result-object v1
+ const-string v2,"AES/GCM/NoPadding"
+ invoke-static {v2},Ljavax/crypto/Cipher;->getInstance(Ljava/lang/String;)Ljavax/crypto/Cipher;
+ move-result-object v2
+ invoke-virtual {v2,v0,v1},Ljavax/crypto/Cipher;->init(ILjava/security/Key;)V
+ const-string v0,"UTF-8"
+ invoke-virtual {p1,v0},Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
+ move-result-object v0
+ invoke-virtual {v2,v0},Ljavax/crypto/Cipher;->doFinal([B)[B
+ move-result-object v0
+ invoke-virtual {v2},Ljavax/crypto/Cipher;->getIV()[B
+ move-result-object v1
+ const/4 v3,2
+ invoke-static {v0,v3},Landroid/util/Base64;->encodeToString([BI)Ljava/lang/String;
+ move-result-object v0
+ invoke-static {v1,v3},Landroid/util/Base64;->encodeToString([BI)Ljava/lang/String;
+ move-result-object v1
+ invoke-static {p0},Lapp/wordleaf/dictionary/TokenStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+ move-result-object v2
+ invoke-interface {v2},Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+ move-result-object v2
+ const-string v3,"ciphertext"
+ invoke-interface {v2,v3,v0},Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+ const-string v3,"iv"
+ invoke-interface {v2,v3,v1},Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+ invoke-static {v2},Lapp/wordleaf/dictionary/TokenStore;->commit(Landroid/content/SharedPreferences$Editor;)V
+ return-void
+.end method
+.method private static commit(Landroid/content/SharedPreferences$Editor;)V
+ .locals 1
+ invoke-interface {p0},Landroid/content/SharedPreferences$Editor;->commit()Z
+ move-result v0
+ if-nez v0,:end
+ new-instance v0,Ljava/io/IOException;
+ invoke-direct {v0},Ljava/io/IOException;-><init>()V
+ throw v0
+ :end
+ return-void
+.end method
+.method public static load(Landroid/content/Context;)Lorg/json/JSONObject;
+ .locals 8
+ invoke-static {p0},Lapp/wordleaf/dictionary/TokenStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+ move-result-object v0
+ const/4 v1,0
+ const-string v2,"ciphertext"
+ invoke-interface {v0,v2,v1},Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v2
+ if-nez v2,:decrypt
+ new-instance v0,Lorg/json/JSONObject;
+ invoke-direct {v0},Lorg/json/JSONObject;-><init>()V
+ return-object v0
+ :decrypt
+ const-string v3,"iv"
+ invoke-interface {v0,v3,v1},Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ move-result-object v3
+ const/4 v4,2
+ invoke-static {v2,v4},Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+ move-result-object v2
+ invoke-static {v3,v4},Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+ move-result-object v3
+ new-instance v5,Ljavax/crypto/spec/GCMParameterSpec;
+ const/16 v6,128
+ invoke-direct {v5,v6,v3},Ljavax/crypto/spec/GCMParameterSpec;-><init>(I[B)V
+ const/4 v6,0
+ invoke-static {v6},Lapp/wordleaf/dictionary/TokenStore;->key(Z)Ljava/security/Key;
+ move-result-object v6
+ const-string v7,"AES/GCM/NoPadding"
+ invoke-static {v7},Ljavax/crypto/Cipher;->getInstance(Ljava/lang/String;)Ljavax/crypto/Cipher;
+ move-result-object v7
+ invoke-virtual {v7,v4,v6,v5},Ljavax/crypto/Cipher;->init(ILjava/security/Key;Ljava/security/spec/AlgorithmParameterSpec;)V
+ invoke-virtual {v7,v2},Ljavax/crypto/Cipher;->doFinal([B)[B
+ move-result-object v2
+ new-instance v3,Ljava/lang/String;
+ const-string v4,"UTF-8"
+ invoke-direct {v3,v2,v4},Ljava/lang/String;-><init>([BLjava/lang/String;)V
+ new-instance v0,Lorg/json/JSONObject;
+ invoke-direct {v0,v3},Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+ return-object v0
+.end method
+.method public static clear(Landroid/content/Context;)V
+ .locals 3
+ invoke-static {p0},Lapp/wordleaf/dictionary/TokenStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+ move-result-object v0
+ invoke-interface {v0},Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+ move-result-object v0
+ invoke-interface {v0},Landroid/content/SharedPreferences$Editor;->clear()Landroid/content/SharedPreferences$Editor;
+ invoke-static {v0},Lapp/wordleaf/dictionary/TokenStore;->commit(Landroid/content/SharedPreferences$Editor;)V
+ invoke-static {},Lapp/wordleaf/dictionary/TokenStore;->store()Ljava/security/KeyStore;
+ move-result-object v0
+ const-string v1,"WordLeaf.Sentence.v1"
+ invoke-virtual {v0,v1},Ljava/security/KeyStore;->deleteEntry(Ljava/lang/String;)V
+ return-void
+.end method

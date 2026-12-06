@@ -5,7 +5,8 @@ details{border-top:1px solid #d4d6c9;margin-top:12px;padding-top:10px}summary{cu
 <form><input id="q" placeholder="输入英文或中文" aria-label="查询词语" maxlength="6000" enterkeyhint="search"><button>查词</button></form><button type="button" id="open-sentence">长句翻译与语法解析</button>
 <section id="sentence-panel" hidden><h2>长句翻译与语法解析</h2>
 <form id="sentence-form"><label>中英文原文<textarea id="sentence-source" placeholder="输入或粘贴完整句子"></textarea></label>
-<p>点击后，词叶会将这段原文发送至在线翻译服务。</p>
+<details id="api-settings"><summary>翻译服务设置</summary><label>HTTPS 接口地址<input id="sentence-endpoint" value="https://api.openai.com/v1/chat/completions"></label><label>模型名称<input id="sentence-model" value="gpt-4o-mini"></label><label>API Token<input id="sentence-token" type="password" autocomplete="off" spellcheck="false"></label>
+<p>Token 使用 Android Keystore 加密保存在本机。提交时原文会发送至所选接口。</p><button id="save-api" type="button">保存设置</button> <button id="clear-api" type="button">清除已存密钥</button><span id="api-notice" role="status"></span></details>
 <button id="analyze">翻译并解析</button> <button type="button" id="close-sentence">收起</button></form>
 <p role="status" id="sentence-status"></p><div id="sentence-output"></div></section><div class="chips"><button>apple</button><button>山川</button><button>旅途</button></div><section aria-live="polite"><h2 id="heading">今日词条</h2><div id="results"><article><strong>山川</strong><span>shān chuān</span><p>mountains and rivers</p></article></div></section></main><footer>词库源自 CC-CEDICT，已转换为离线格式。<a href="license.txt">署名及许可</a> · <a href="pronunciation-license.txt">CMU 发音词典许可</a> · <a href="morphology-license.txt">ECDICT 词形词库许可</a></footer>
 <script src="sentence.js"></script><script src="morphology.js"></script><script src="grammar.js"></script><script src="phones.js"></script><script src="practice.js"></script><script src="words.js"></script><script>

@@ -25,6 +25,33 @@
  move-result v0
  if-eqz v0,:deny
  :try_start
+ iget-object v1,p0,Lapp/wordleaf/dictionary/SpeechControls;->owner:Lapp/wordleaf/dictionary/Main;
+ const-string v0,"credentialInfo"
+ invoke-virtual {v0,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v0
+ if-eqz v0,:check_clear
+ invoke-static {v1},Lapp/wordleaf/dictionary/TokenStore;->load(Landroid/content/Context;)Lorg/json/JSONObject;
+ move-result-object v0
+ const-string v1,"token"
+ invoke-virtual {v0,v1},Lorg/json/JSONObject;->remove(Ljava/lang/String;)Ljava/lang/Object;
+ invoke-virtual {v0},Lorg/json/JSONObject;->toString()Ljava/lang/String;
+ move-result-object v0
+ goto :send
+ :check_clear
+ const-string v0,"credentialClear"
+ invoke-virtual {v0,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v0
+ if-eqz v0,:check_save
+ invoke-static {v1},Lapp/wordleaf/dictionary/TokenStore;->clear(Landroid/content/Context;)V
+ goto :ok
+ :check_save
+ const-string v0,"credentialSave"
+ invoke-virtual {v0,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v0
+ if-eqz v0,:normal
+ invoke-static {v1,p4},Lapp/wordleaf/dictionary/TokenStore;->save(Landroid/content/Context;Ljava/lang/String;)V
+ goto :ok
+ :normal
  const-string v0,"sentence"
  invoke-virtual {v0,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  move-result v0

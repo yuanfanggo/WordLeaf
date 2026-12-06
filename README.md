@@ -11,8 +11,4 @@
 
 首次配置需在仓库的 Actions Secrets 中设置 ANDROID_KEYSTORE_BASE64（原版 PKCS#12 签名库的 Base64）和 ANDROID_KEYSTORE_PASSWORD（签名库密码）。工作流校验签名证书指纹，保证用户可覆盖安装升级。
 
-### 免填密钥的长句服务
-
-后端位于 backend，是 Cloudflare Worker。管理员在该目录运行 `npx wrangler deploy`，然后通过 `npx wrangler secret put OPENAI_API_KEY` 将新的模型密钥写入该服务。部署后将完整的 HTTPS 地址（路径为 /v1/sentence）设为 GitHub Actions 仓库变量 WORDLEAF_API_URL，本地打包时使用同名环境变量。安装者直接提交句子即可。
-
-每日调用次数由 DAILY_REQUEST_LIMIT 控制，默认按 UTC 自然日全服务共 200 次，按发往模型的尝试计数。每次限 6000 个输入字符。密钥、模型、提示词和额度由服务端管理。
+长句服务由手机通过 HTTPS 直接调用。每台设备首次使用时，在「翻译服务设置」填写 Token、接口和模型。应用用 Android Keystore 生成的 AES-256 密钥和 GCM 模式加密保存配置。可在同一处替换或清除本机密钥。
