@@ -25,6 +25,18 @@
  move-result v0
  if-eqz v0,:deny
  :try_start
+ const-string v0,"sentence"
+ invoke-virtual {v0,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v0
+ if-eqz v0,:voice
+ new-instance v0,Lapp/wordleaf/dictionary/SentenceTask;
+ iget-object v1,p0,Lapp/wordleaf/dictionary/SpeechControls;->owner:Lapp/wordleaf/dictionary/Main;
+ invoke-direct {v0,v1,p4},Lapp/wordleaf/dictionary/SentenceTask;-><init>(Lapp/wordleaf/dictionary/Main;Ljava/lang/String;)V
+ const/4 v1,0
+ new-array v1,v1,[Ljava/lang/Object;
+ invoke-virtual {v0,v1},Landroid/os/AsyncTask;->execute([Ljava/lang/Object;)Landroid/os/AsyncTask;
+ goto :ok
+ :voice
  const-string v1,"audio"
  invoke-virtual {v1,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  move-result v1

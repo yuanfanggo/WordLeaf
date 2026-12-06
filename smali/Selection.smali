@@ -31,7 +31,7 @@
  if-eqz v2,:end
  invoke-interface {v2},Ljava/lang/CharSequence;->length()I
  move-result v3
- const/16 v4,100
+ const v4,65536
  invoke-static {v3,v4},Ljava/lang/Math;->min(II)I
  move-result v3
  const/4 v4,0
