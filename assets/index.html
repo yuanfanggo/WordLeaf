@@ -50,7 +50,7 @@ history.replaceState(pageState(),'');
 function navigateTo(value,fromWord){
  const term=value.trim();
  if(fromWord && currentTerm!==null && term.toLowerCase()===currentTerm.toLowerCase())return;
- cancelPractice();stopPlayback();
+ pendingPractice=null;stopPlayback();
  if(term!==currentTerm){
   history.replaceState(pageState(),'');
   history.pushState({term,y:0,open:[],feedback:[]},'');
@@ -61,7 +61,7 @@ function navigateTo(value,fromWord){
 window.addEventListener('popstate',event=>{
  const state=event.state;
  if(!state || !Object.prototype.hasOwnProperty.call(state,'term'))return;
- cancelPractice();stopPlayback();
+ pendingPractice=null;stopPlayback();
  currentTerm=state.term;q.value=currentTerm||'';
  if(currentTerm===null){heading.textContent=homeHeading;results.innerHTML=homeResults;setupHome()}else search();
  const panels=results.querySelectorAll('details'),statuses=results.querySelectorAll('[role="status"]');
@@ -82,4 +82,8 @@ for(const el of results.querySelectorAll('article > strong,article > p')){
 addPractice(document.querySelector('#results article'),'山川','shān chuān','mountains and rivers');
 }
 setupHome();
+if(location.hash.startsWith('#lookup=')){
+ const shared=decodeURIComponent(location.hash.slice(8)).trim();
+ if(shared){q.value=shared;currentTerm=shared;search();history.replaceState(pageState(),'');heading.scrollIntoView()}
+}
 </script></html>
