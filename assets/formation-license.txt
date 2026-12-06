@@ -1,0 +1,7 @@
+MorphyNet · English derivational morphology v1
+Khuyagbaatar Batsuren, Gábor Bella and Fausto Giunchiglia (2021).
+Based on Wiktionary contributions. Source: https://github.com/kbatsuren/MorphyNet/tree/master/eng
+Paper: https://aclanthology.org/2021.sigmorphon-1.5/
+License: Creative Commons Attribution-ShareAlike 3.0 Unported
+https://creativecommons.org/licenses/by-sa/3.0/
+WordLeaf's assets/derivations.js is a filtered, reformatted adaptation with selected editorial corrections, distributed under the same license.

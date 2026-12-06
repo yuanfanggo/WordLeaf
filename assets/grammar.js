@@ -45,6 +45,7 @@ function grammarCard(term){
  }
  for(const [key,meaning] of Object.entries(base[0]))appendLookupWords(line('p',partNames[key]+' · '),meaning);
  if(!Object.keys(base[0]).length)line('p','词库暂未标注词性');
+ addFormation(card,term,lemma);
  const forms=inflections.filter(([key])=>base[1][key]);
  if(forms.length){
   line('h3','常见变形');
