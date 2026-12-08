@@ -122,8 +122,38 @@
  const-string v5,"android.speech.extra.LANGUAGE_MODEL"
  const-string v6,"free_form"
  invoke-virtual {v4,v5,v6},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+ if-eqz v7,:fixed_language
+ const-string v5,"auto"
+ invoke-virtual {v5,v1},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v5
+ if-eqz v5,:fixed_language
+ sget v5,Landroid/os/Build$VERSION;->SDK_INT:I
+ const/16 v6,34
+ if-ge v5,v6,:auto_language
+ const-string v0,"manual"
+ goto :send
+ :auto_language
+ const-string v5,"android.speech.extra.ENABLE_LANGUAGE_DETECTION"
+ const/4 v6,1
+ invoke-virtual {v4,v5,v6},Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+ const-string v5,"android.speech.extra.ENABLE_LANGUAGE_SWITCH"
+ const-string v6,"balanced"
+ invoke-virtual {v4,v5,v6},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+ new-instance v6,Ljava/util/ArrayList;
+ invoke-direct {v6},Ljava/util/ArrayList;-><init>()V
+ const-string v5,"zh-CN"
+ invoke-virtual {v6,v5},Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ const-string v5,"en-US"
+ invoke-virtual {v6,v5},Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ const-string v5,"android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES"
+ invoke-virtual {v4,v5,v6},Landroid/content/Intent;->putStringArrayListExtra(Ljava/lang/String;Ljava/util/ArrayList;)Landroid/content/Intent;
+ const-string v5,"android.speech.extra.LANGUAGE_SWITCH_ALLOWED_LANGUAGES"
+ invoke-virtual {v4,v5,v6},Landroid/content/Intent;->putStringArrayListExtra(Ljava/lang/String;Ljava/util/ArrayList;)Landroid/content/Intent;
+ goto :prompt_language
+ :fixed_language
  const-string v5,"android.speech.extra.LANGUAGE"
  invoke-virtual {v4,v5,v1},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+ :prompt_language
  const-string v5,"android.speech.extra.PROMPT"
  invoke-virtual {v4,v5,v2},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
  const/16 v5,82

@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ec;color:#193f38;font:16px system-ui,sans-serif}header,main,footer{max-width:620px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ccd3c7}b{font-size:22px}small{letter-spacing:2px;font-size:11px}h1{font:48px Georgia,serif;letter-spacing:-2px;margin:22px 0 4px}p{color:#53665d;line-height:1.65}form{display:flex;background:white;border:1px solid #899b8d;border-radius:12px;padding:5px;margin:24px 0 14px}input{width:0;flex:1;border:0;padding:12px;font-size:16px;background:transparent}button{cursor:pointer;border:0;border-radius:8px;padding:10px;color:inherit;background:#e5e9db}form button{background:#224d42;color:white;padding:0 18px}.chips{display:flex;gap:8px;flex-wrap:wrap}article{margin-top:12px;padding:18px;background:#fffefa;border:1px solid #d4d6c9;border-radius:12px}article strong{font: bold 24px serif}article span{color:#587568;margin-left:10px}article p{margin:8px 0 0}h2{font-size:18px;margin-top:32px}footer{font-size:12px;color:#64776a}a{color:inherit}
 details{border-top:1px solid #d4d6c9;margin-top:12px;padding-top:10px}summary{cursor:pointer}details button{margin:8px 6px 0 0}details p{white-space:pre-line}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px}dt{color:#587568}dd{margin:0}h3{font-size:16px}.lookup-word{display:inline;padding:0;background:transparent;border:0;border-radius:0;color:inherit;font:inherit;text-align:inherit;text-decoration:underline;text-decoration-color:#9fb2a4;text-underline-offset:3px}canvas:not([hidden]){display:block;width:100%;height:44px;margin-top:10px;background:#f1f4ed;border-radius:6px}#sentence-panel form{display:block;background:transparent;border:0;padding:0}#api-settings label{display:block;margin:12px 0}#api-settings input{width:100%;display:block;background:white;border:1px solid #899b8d;border-radius:8px;padding:10px;font:inherit}#sentence-panel textarea{min-height:110px}#sentence-output p{white-space:pre-wrap}#sentence-panel button{padding:10px 16px}#lookup-form{display:block;padding:12px}#q{width:100%;min-height:50px;resize:vertical;border:none;font:inherit;color:inherit}.actions{display:flex;justify-content:space-between;gap:12px;margin-top:6px}.actions select{font:inherit;color:inherit;background:#fff;border:1px solid #ccd3c7;border-radius:6px}.actions button{min-height:40px}.chips{margin-top:14px}</style><header><b>◒ 词叶</b><small>WORDLEAF</small></header><main><h1>Dictionary</h1><p>单词离线查询，句子在线翻译与解析。</p>
-<form id="lookup-form"><textarea id="q" rows="2" aria-label="输入单词、短语或句子" placeholder="输入中文或英文单词、短语或句子"></textarea><details id="dictation"><summary>语音输入</summary><button type="button" data-dictate="zh-CN">说中文</button> <button type="button" data-dictate="en-US">说英语</button><p role="status" id="dictation-status"></p></details><div class="actions"><select id="mode" aria-label="查询方式"><option value="auto">自动识别</option><option value="word">离线查词</option><option value="sentence">句子解析</option></select><button id="analyze">查询</button></div></form>
+<form id="lookup-form"><textarea id="q" rows="2" aria-label="输入单词、短语或句子" placeholder="输入中文或英文单词、短语或句子"></textarea><details id="dictation"><summary>语音输入</summary><button type="button" data-dictate="auto">自动识别中英文</button> <button type="button" data-dictate="zh-CN">说中文</button> <button type="button" data-dictate="en-US">说英语</button><p role="status" id="dictation-status"></p></details><div class="actions"><select id="mode" aria-label="查询方式"><option value="auto">自动识别</option><option value="word">离线查词</option><option value="sentence">句子解析</option></select><button id="analyze">查询</button></div></form>
 <details id="api-settings"><summary>翻译服务设置</summary><p>模型：gpt-6.2-sol · <span id="service-host">api.openai.com</span></p><label>API Token<input id="sentence-token" type="password" autocomplete="off" spellcheck="false"></label>
 <p>Token 使用 Android Keystore 加密保存在本机。提交时原文会发送至所选接口。</p><button id="save-api" type="button">保存设置</button> <button id="clear-api" type="button">清除已存密钥</button><span id="api-notice" role="status"></span></details>
 <section id="sentence-panel" hidden><h2>翻译与语法解析</h2><p role="status" id="sentence-status"></p><div id="sentence-output"></div></section><div class="chips"><button>apple</button><button>山川</button><button>旅途</button></div><section id="word-panel" aria-live="polite"><h2 id="heading">今日词条</h2><div id="results"><article><strong>山川</strong><span>shān chuān</span><p>mountains and rivers</p></article></div></section></main><footer>词库源自 CC-CEDICT，已转换为离线格式。<a href="license.txt">署名及许可</a> · <a href="pronunciation-license.txt">CMU 发音词典许可</a> · <a href="morphology-license.txt">ECDICT 词形词库许可</a> · <a href="formation-license.txt">MorphyNet 构词词库许可</a></footer>
@@ -50,17 +50,13 @@ const dictationStatus=document.querySelector('#dictation-status');
 document.querySelectorAll('[data-dictate]').forEach(button=>button.onclick=()=>{
  stopPlayback();pendingPractice=null;
  const lang=button.dataset.dictate;
- const result=window.prompt('dictate',JSON.stringify({lang,text:lang==='zh-CN'?'请说中文单词或句子':'Speak an English word or sentence'}));
- dictationStatus.textContent=result==='ok'?'等待语音输入…':'无法启动系统语音输入，请检查手机的语音识别服务。';
+ const result=window.prompt('dictate',JSON.stringify({lang,text:lang==='auto'?'请说中文或英语':lang==='zh-CN'?'请说中文单词或句子':'Speak an English word or sentence'}));
+ dictationStatus.textContent=result==='manual'?'此系统请点「说中文」或「说英语」。':result==='ok'?'等待语音输入…':'无法启动系统语音输入，请检查手机的语音识别服务。';
 });
 window.receiveDictation=text=>{
- if(!text){dictationStatus.textContent='未收到语音，原文已保留。';return}
- const start=q.selectionStart,end=q.selectionEnd;
- const left=q.value.slice(0,start),right=q.value.slice(end);
- const before=/[a-z0-9]$/i.test(left)&&/^[a-z0-9]/i.test(text)?' ':'';
- const after=/[a-z0-9]$/i.test(text)&&/^[a-z0-9]/i.test(right)?' ':'';
- const inserted=before+text+after;
- q.value=left+inserted+right;q.setSelectionRange(start+inserted.length,start+inserted.length);
+ const transcript=typeof text==='string'?text.trim():'';
+ if(!transcript){dictationStatus.textContent='未收到语音，原文已保留。';return}
+ q.value=transcript;q.setSelectionRange(transcript.length,transcript.length);
  editQuery();dictationStatus.textContent='已填入，可修改后查询。';
 };
 function kindFor(text){return mode.value==='auto'?(isSentence(text)?'sentence':'word'):mode.value}
