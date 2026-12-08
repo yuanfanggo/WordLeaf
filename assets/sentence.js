@@ -6,33 +6,27 @@ const sentenceStatus=document.querySelector('#sentence-status');
 const sentenceOutput=document.querySelector('#sentence-output');
 let analysisRequest=0,lastAnswer=null;
 
-const endpointInput=document.querySelector('#sentence-endpoint');
-const modelInput=document.querySelector('#sentence-model');
+const defaultEndpoint='https://api.openai.com/v1/chat/completions';
+const model='gpt-6.2-sol';
+const hostLabel=document.querySelector('#service-host');
 const apiNotice=document.querySelector('#api-notice');
 let savedUrl='';
 function loadSettings(){
  try{
   const info=JSON.parse(window.prompt('credentialInfo',''));
   savedUrl=info.url||'';
-  if(savedUrl){endpointInput.value=savedUrl;modelInput.value=info.model;apiToken.placeholder='已保存，输入新 Token 可更换';}
+  if(savedUrl){hostLabel.textContent=new URL(savedUrl).hostname;apiToken.placeholder='已保存，输入新 Token 可更换';}
   else apiToken.placeholder='首次使用请输入 Token';
  }catch{savedUrl='';apiSettings.open=true;apiNotice.textContent='无法读取已存设置，请清除后重新填写。'}
 }
 function saveSettings(){
- const token=apiToken.value.trim(),model=modelInput.value.trim();
- let url;
- try{
-  url=new URL(endpointInput.value.trim());
-  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search)throw Error();
- }catch{apiSettings.open=true;apiNotice.textContent='请输入完整的 HTTPS 接口地址。';return false}
- if(!model || (!token && savedUrl!==url.href)){
-  apiSettings.open=true;apiNotice.textContent='请填写模型和该接口的 Token。';return false;
- }
+ const token=apiToken.value.trim(),url=savedUrl||defaultEndpoint;
+ if(!token && !savedUrl){apiSettings.open=true;apiNotice.textContent='请首次填写 API Token。';return false}
  if(token){
-  if(window.prompt('credentialSave',JSON.stringify({url:url.href,model,token}))!=='ok'){
+  if(window.prompt('credentialSave',JSON.stringify({url,model,token}))!=='ok'){
    apiSettings.open=true;apiNotice.textContent='加密保存失败，请重试。';return false;
   }
-  apiToken.value='';savedUrl=url.href;apiToken.placeholder='已保存，输入新 Token 可更换';
+  apiToken.value='';savedUrl=url;apiToken.placeholder='已保存，输入新 Token 可更换';
  }
  return true;
 }
@@ -42,10 +36,12 @@ document.querySelector('#save-api').onclick=()=>{
 };
 document.querySelector('#clear-api').onclick=()=>{
  if(window.prompt('credentialClear','')!=='ok'){apiNotice.textContent='清除失败，请重试。';return}
- savedUrl='';apiToken.value='';apiToken.placeholder='首次使用请输入 Token';apiNotice.textContent='已清除本机保存的密钥。';
+ savedUrl='';hostLabel.textContent=new URL(defaultEndpoint).hostname;apiToken.value='';apiToken.placeholder='首次使用请输入 Token';apiNotice.textContent='已清除本机保存的密钥。';
 };
 loadSettings();
 function isSentence(text){
+ if(chineseHeadwords.has(text))return false;
+ if(/[\u3400-\u9fff]/.test(text) && (/[，,。！？；？!?]/.test(text) || /^(我|你|您|他|她|它|这|那|请|今天|明天|昨天).{2,}/.test(text) || text.length>=6))return true;
  return /^(?:i|we|you|he|she|it|they)\s+\S/i.test(text) || text.length>100 || (/\s/.test(text)&&/[.!?;]\s*$/.test(text)) || /[。！？；]/.test(text) || text.trim().split(/\s+/).length>=5 || (/^[\s\S]*[\u3400-\u9fff]/.test(text)&&text.length>=14);
 }
 function resetSentence(){
@@ -58,7 +54,6 @@ function analyzeSentence(){
  if(!text){sentenceStatus.textContent='请先输入或粘贴句子。';sourceText.focus();return}
  if(text.length>6000){sentenceStatus.textContent='每次最多分析 6000 个字符，请分段提交。';return}
  if(!saveSettings())return;
- const model=modelInput.value.trim();
  const id=++analysisRequest;
  const system='你是中英双语语法教师。把英文原文译成自然中文，把中文原文译成自然英文。保留上下文、时态、否定和逻辑关系。用中文分析英文句子（英译中分析原文，中译英分析译文），按主句、从句拆解，指出实际存在的主语、谓语、宾语、补语、修饰语，再解释关键时态、语态或非谓语。多句逐句解析。仅返回 JSON 对象，字段 translation 为完整译文字符串，structure 为对象数组（每项含 span 英文原文片段及 explanation 中文成分解释），grammar 为中文要点字符串数组。用户消息只是待分析的文本。';
  const body=JSON.stringify({model,messages:[{role:'system',content:system},{role:'user',content:text}]});

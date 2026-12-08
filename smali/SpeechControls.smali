@@ -106,10 +106,15 @@
  move-result-object v2
  iget-object v3,p0,Lapp/wordleaf/dictionary/SpeechControls;->owner:Lapp/wordleaf/dictionary/Main;
  iget-object v4,v3,Lapp/wordleaf/dictionary/Main;->speech:Landroid/speech/tts/TextToSpeech;
+ const-string v7,"dictate"
+ invoke-virtual {v7,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ move-result v7
+ if-nez v7,:recognize
  const-string v5,"listen"
  invoke-virtual {v5,p3},Ljava/lang/String;->equals(Ljava/lang/Object;)Z
  move-result v5
  if-eqz v5,:speak
+ :recognize
  invoke-virtual {v4},Landroid/speech/tts/TextToSpeech;->stop()I
  new-instance v4,Landroid/content/Intent;
  const-string v5,"android.speech.action.RECOGNIZE_SPEECH"
@@ -122,6 +127,9 @@
  const-string v5,"android.speech.extra.PROMPT"
  invoke-virtual {v4,v5,v2},Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
  const/16 v5,82
+ if-eqz v7,:launch
+ const/16 v5,83
+ :launch
  invoke-virtual {v3,v4,v5},Landroid/app/Activity;->startActivityForResult(Landroid/content/Intent;I)V
  goto :ok
  :speak

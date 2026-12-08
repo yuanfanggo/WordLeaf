@@ -56,7 +56,10 @@
  .locals 4
  invoke-super {p0,p1,p2,p3},Landroid/app/Activity;->onActivityResult(IILandroid/content/Intent;)V
  const/16 v0,82
+ if-eq p1,v0,:read_result
+ const/16 v0,83
  if-ne p1,v0,:end
+ :read_result
  const-string v0,""
  const/4 v1,-1
  if-ne p2,v1,:report
@@ -76,6 +79,10 @@
  invoke-static {v0},Lorg/json/JSONObject;->quote(Ljava/lang/String;)Ljava/lang/String;
  move-result-object v0
  const-string v1,"window.reportSpeech && window.reportSpeech("
+ const/16 v2,83
+ if-ne p1,v2,:callback
+ const-string v1,"window.receiveDictation && window.receiveDictation("
+ :callback
  invoke-virtual {v1,v0},Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
  move-result-object v1
  const-string v2,")"

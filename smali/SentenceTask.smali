@@ -86,9 +86,15 @@
  move-result-object v1
  goto :cleanup
  :http_error
+ const/16 v5,404
+ if-ne v4,v5,:other_http_error
+ const-string v2,"接口或模型不可用（404），请确认此账号可以通过 Chat Completions 调用 gpt-6.2-sol。"
+ iput-object v2,p0,Lapp/wordleaf/dictionary/SentenceTask;->error:Ljava/lang/String;
+ goto :end
+ :other_http_error
  invoke-static {v4},Ljava/lang/String;->valueOf(I)Ljava/lang/String;
  move-result-object v2
- const-string v3,"请检查接口、模型、Token 和账户额度。服务状态码 "
+ const-string v3,"请检查 Token、模型访问权限和账户额度。服务状态码 "
  invoke-virtual {v3,v2},Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
  move-result-object v2
  iput-object v2,p0,Lapp/wordleaf/dictionary/SentenceTask;->error:Ljava/lang/String;
