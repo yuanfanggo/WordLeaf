@@ -18,6 +18,17 @@ const partNames={
  det: '限定词（determiner）',
  aux: '助动词（auxiliary verb）',
 };
+partNames.phrv='短语动词（phrasal verb）';
+// Supplemental entries absent from the POS-tagged dictionary export.
+const backoffNoun={n:'退避；在网络或程序重试中，指等待一段时间再重新尝试。例：exponential backoff（指数退避）。'};
+Object.assign(morphology,{
+ backoff:[backoffNoun,{}],
+ 'back-off':[backoffNoun,{}],
+ 'back off':[{phrv:'后退；停止逼迫、批评或干涉。例：Back off!（退后！／别逼我！）'},{'3':'backs off',i:'backing off',p:'backed off',d:'backed off'}],
+ 'backs off':[{}, {'0':'back off','1':'3'}],
+ 'backing off':[{}, {'0':'back off','1':'i'}],
+ 'backed off':[{}, {'0':'back off','1':'pd'}]
+});
 const inflections=[['s','名词复数（plural）'],['3','第三人称单数（third-person singular）'],['i','现在分词（present participle）'],['p','过去式（past tense）'],['d','过去分词（past participle）'],['r','比较级（comparative）'],['t','最高级（superlative）']];
 function lookupButton(term){
  const button=document.createElement('button');
