@@ -43,12 +43,15 @@ function appendLookupWords(el,text){
 function grammarCard(term){
  const lookup=word=>Object.prototype.hasOwnProperty.call(morphology,word)?morphology[word]:null;
  const entry=lookup(term);
- if(!entry)return null;
- const lemma=entry[1]['0']||term;
- const base=lookup(lemma)||entry;
+ const technicalSense=softwareTerms.get(term)||kubernetesTerms.get(term);
+ if(!entry && !technicalSense)return null;
+ const lemma=entry?.[1]['0']||term;
+ const base=lookup(lemma)||entry||[{},{}];
  const card=document.createElement('article');
  function line(tag,value){const el=document.createElement(tag);el.textContent=value;card.appendChild(el);return el}
  line('strong','').appendChild(lookupButton(term));
+ const meaning=technicalSense||softwareTerms.get(lemma)||kubernetesTerms.get(lemma);
+ if(meaning)line('p','计算机 · '+meaning);
  if(lemma!==term){
   const kind=inflections.filter(([key])=>(entry[1]['1']||'').includes(key)).map(pair=>pair[1]).join('、');
   const origin=line('p','原形（base form） ');origin.appendChild(lookupButton(lemma));

@@ -39,7 +39,10 @@ document.querySelector('#clear-api').onclick=()=>{
  savedUrl='';hostLabel.textContent=new URL(defaultEndpoint).hostname;apiToken.value='';apiToken.placeholder='首次使用请输入 Token';apiNotice.textContent='已清除本机保存的密钥。';
 };
 loadSettings();
+function normalizeTerm(text){return text.trim().toLowerCase().replace(/\s+/g,' ')}
 function isSentence(text){
+ const term=normalizeTerm(text);
+ if(softwareTerms.has(term)||kubernetesTerms.has(term))return false;
  if(chineseHeadwords.has(text))return false;
  if(/[\u3400-\u9fff]/.test(text) && (/[，,。！？；？!?]/.test(text) || /^(我|你|您|他|她|它|这|那|请|今天|明天|昨天).{2,}/.test(text) || text.length>=6))return true;
  return /^(?:i|we|you|he|she|it|they)\s+\S/i.test(text) || text.length>100 || (/\s/.test(text)&&/[.!?;]\s*$/.test(text)) || /[。！？；]/.test(text) || text.trim().split(/\s+/).length>=5 || (/^[\s\S]*[\u3400-\u9fff]/.test(text)&&text.length>=14);
