@@ -36,11 +36,17 @@ window.reportSpeech=function(heard){
  status.textContent='识别为「'+heard+'」，目标是「'+text+'」。先听慢速示范，再跟读。\n'+guide;
 };
 const voicePlayer=new Audio();
+const phonemePlayer=new Audio();
+let phonemeTimer;
 let playbackRequest=0;
 let cachedVoice=null;
 let playbackStatus=null;
 function stopPlayback(){
  playbackRequest++;
+ clearTimeout(phonemeTimer);
+ phonemePlayer.onended=null;
+ phonemePlayer.onerror=null;
+ phonemePlayer.pause();
  voicePlayer.onended=null;
  voicePlayer.pause();
  if(playbackStatus)playbackStatus.textContent='';
@@ -78,6 +84,36 @@ async function demonstrate(text,lang,slow,status){
   if(request===playbackRequest){cachedVoice=null;status.textContent='无法播放，请重试并检查系统语音包。'}
  }
 }
+function phonemeSequence(text){
+ const words=text.trim().toLowerCase().split(/[\s-]+/);
+ if(!words.every(word=>Object.prototype.hasOwnProperty.call(phones,word)))return [];
+ return words.flatMap(word=>phones[word].split(' ').map(id=>
+  id==='AH0'||id==='ER0'?id:id.replace(/\d/g,'')));
+}
+function playPhonemes(sequence,status){
+ stopPlayback();
+ playbackStatus=status;
+ const request=playbackRequest;
+ const marks=sequence.map(id=>{
+  const mark=document.createElement('span');
+  mark.textContent=id==='AH0'?'ə':id==='ER0'?'ɚ':ipa[id];
+  return mark;
+ });
+ status.replaceChildren(...marks.flatMap(mark=>[mark,' ']));
+ function failed(){
+  if(request===playbackRequest)status.textContent='音标播放失败，请重试。';
+ }
+ function play(index){
+  if(request!==playbackRequest)return;
+  marks.forEach((mark,i)=>mark.style.backgroundColor=i===index?'#ffe495':'');
+  if(index===marks.length)return;
+  phonemePlayer.src='phonemes/'+sequence[index]+'.wav';
+  phonemePlayer.onerror=failed;
+  phonemePlayer.onended=()=>{phonemeTimer=setTimeout(()=>play(index+1),300)};
+  phonemePlayer.play().catch(failed);
+ }
+ play(0);
+}
 function practice(card,text,lang,pinyin){
  const panel=document.createElement('details');
  const title=document.createElement('summary');
@@ -86,9 +122,14 @@ function practice(card,text,lang,pinyin){
  const guide=lang==='zh-CN'?chineseGuide(pinyin):englishGuide(text);
  const note=document.createElement('p');note.textContent=guide;panel.appendChild(note);
  const status=document.createElement('p');status.setAttribute('role','status');
- for(const [action,label] of [['speak','听发音'],['slow','慢速 ×0.6'],['listen','跟读纠正']]){
+ const sequence=lang==='en-US'?phonemeSequence(text):[];
+ const actions=[['speak','听发音'],['slow','慢速 ×0.6']];
+ if(sequence.length)actions.push(['phonemes','逐音标读']);
+ actions.push(['listen','跟读纠正']);
+ for(const [action,label] of actions){
   const button=document.createElement('button');button.textContent=label;
   button.onclick=()=>{
+   if(action==='phonemes'){playPhonemes(sequence,status);return}
    if(action!=='listen'){demonstrate(text,lang,action==='slow',status);return}
    stopPlayback();
    pendingPractice={text,status,guide};
